@@ -1,0 +1,49 @@
+{
+  "name": "cbwawiki",
+  "version": "1.0.0",
+  "description": "gewkuihtguwrieguierbguigheuiwgrjehgbuifdhbuidhbuirehgurehuirehbuirhguriebi hate my fucking life please kill meskjghuirsgbukenglfkebkjufbgjkebgjmerbj,ebuerkbnvkrebuirebukfdnbikdbnuierbgjkrebgjrkegbreignireghreiger",
+  "keywords": [
+    "masrin",
+    "is",
+    "the",
+    "greatest",
+    "human",
+    "being",
+    "to",
+    "live",
+    "she",
+    "is",
+    "the",
+    "cutest",
+    "and",
+    "the",
+    "most",
+    "elegant",
+    "i",
+    "love",
+    "her",
+    "smsmsmsmsmsmsmsmsm"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "E:/code_projects/Ongoing Projects/CBWAWiki/.git/"
+  },
+  "license": "ISC",
+  "author": "mihaf-a, noctaraceoman",
+  "type": "commonjs",
+  "main": "src/server.js",
+  "scripts": {
+    "test": "nodemon server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "date-fns": "^4.4.0",
+    "ejs": "^7.0.2",
+    "express": "^5.3.0",
+    "express-ejs-layouts": "^2.5.1",
+    "uuid": "^14.0.3"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  }
+}
