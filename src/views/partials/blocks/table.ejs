@@ -1,0 +1,36 @@
+<%
+  const headers = Array.isArray(block.headers) ? block.headers : []
+  const rows = Array.isArray(block.rows) ? block.rows : []
+%>
+<div class="cbwa-table-wrap">
+  <table class="cbwa-table">
+    <% if (block.caption) { %>
+      <caption class="cbwa-table-caption"><%= block.caption %></caption>
+    <% } %>
+
+    <% if (block.headerRow && headers.length) { %>
+      <thead>
+        <tr>
+          <% headers.forEach((header, headerIndex) => { %>
+            <th scope="col" class="cbwa-table-header<%= block.rowHeader && headerIndex === 0 ? ' cbwa-table-corner' : '' %>"><%= header %></th>
+          <% }) %>
+        </tr>
+      </thead>
+    <% } %>
+
+    <tbody>
+      <% rows.forEach((row) => { %>
+        <tr>
+          <% (row || []).forEach((cell, cellIndex) => { %>
+            <% const cellClass = `cbwa-table-cell cbwa-table-cell--${cell.align || 'left'}` %>
+            <% if (block.rowHeader && cellIndex === 0) { %>
+              <th scope="row" class="cbwa-table-row-header <%= cellClass %>"<% if (cell.colspan > 1) { %> colspan="<%= cell.colspan %>"<% } %>><%- cell.html %></th>
+            <% } else { %>
+              <td class="<%= cellClass %>"<% if (cell.colspan > 1) { %> colspan="<%= cell.colspan %>"<% } %>><%- cell.html %></td>
+            <% } %>
+          <% }) %>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>

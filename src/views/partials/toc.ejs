@@ -1,0 +1,14 @@
+<aside class="cbwa-toc <%= tocClass %>" aria-label="Contents">
+  <p class="cbwa-toc-title">Contents</p>
+  <ul class="cbwa-toc-list">
+    <li><a href="#top">(Top)</a></li>
+    <% sections.forEach((section, index) => { %>
+      <li>
+        <a href="#<%= section.id || ('section-' + (index + 1)) %>">
+          <span class="cbwa-toc-number"><%= index + 1 %></span>
+          <span><%= section.title %></span>
+        </a>
+      </li>
+    <% }) %>
+  </ul>
+</aside>

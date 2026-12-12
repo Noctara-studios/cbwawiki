@@ -1,0 +1,87 @@
+<%
+  const isPreview = typeof preview !== 'undefined' && preview === true
+  const blocks = (article.content && Array.isArray(article.content.blocks)) ? article.content.blocks : []
+  const infobox = article.infobox
+  const categories = article.categories || []
+  const headings = blocks
+    .filter((block) => block.type === 'heading')
+    .map((block) => ({ id: block.anchor, title: block.text }))
+
+  const blockPartials = {
+    paragraph: 'paragraph',
+    heading: 'heading',
+    list: 'list',
+    quote: 'quote',
+    image: 'image',
+    gallery: 'gallery',
+    columns: 'columns',
+    table: 'table',
+    divider: 'divider'
+  }
+
+  let mobileTocInserted = false
+%>
+
+<div class="cbwa-article">
+  <div class="cbwa-article-grid">
+    <% if (headings.length) { %>
+      <%- include('../partials/toc', { sections: headings, tocClass: 'cbwa-toc-desktop' }) %>
+    <% } %>
+
+    <article class="cbwa-article-main" id="top">
+      <header class="cbwa-article-header">
+        <div class="cbwa-article-header-row">
+          <div>
+            <h1 class="cbwa-article-title"><%= article.title %></h1>
+            <p class="cbwa-article-subtitle"><%= article.subtitle || 'From CBWAwiki, the free encyclopedia' %></p>
+          </div>
+          <% if (article.slug && !isPreview) { %>
+            <a class="cbwa-edit-link" href="/wiki/<%= article.slug %>/edit">Edit</a>
+          <% } %>
+        </div>
+        <% if (article.status === 'draft') { %>
+          <p class="cbwa-draft-badge">Draft preview</p>
+        <% } %>
+      </header>
+
+      <% if (article.hatnote) { %>
+        <p class="cbwa-hatnote"><%= article.hatnote %></p>
+      <% } %>
+
+      <div class="cbwa-article-content <%= infobox ? '' : 'cbwa-article-content--no-infobox' %>">
+        <% if (infobox) { %>
+          <div class="cbwa-article-infobox-col">
+            <%- include('../partials/infobox', { infobox: infobox, article: article }) %>
+          </div>
+        <% } %>
+
+        <div class="cbwa-article-body">
+          <% blocks.forEach((block) => { %>
+            <% const partialName = blockPartials[block.type] %>
+            <% if (partialName) { %>
+              <%- include('../partials/blocks/' + partialName, { block: block }) %>
+            <% } %>
+
+            <% if (!mobileTocInserted && headings.length && block.type === 'paragraph') { %>
+              <%- include('../partials/toc', { sections: headings, tocClass: 'cbwa-toc-mobile' }) %>
+              <% mobileTocInserted = true %>
+            <% } %>
+          <% }) %>
+
+          <% if (!mobileTocInserted && headings.length) { %>
+            <%- include('../partials/toc', { sections: headings, tocClass: 'cbwa-toc-mobile' }) %>
+          <% } %>
+        </div>
+      </div>
+
+      <% if (categories.length) { %>
+        <div class="cbwa-categories">
+          <span class="cbwa-categories-label">Categories</span>:
+          <% categories.forEach((category, index) => { %>
+            <a href="/wiki/Category:<%= category.slug %>"><%= category.name %></a><% if (index < categories.length - 1) { %> <span class="cbwa-categories-sep">|</span> <% } %>
+          <% }) %>
+        </div>
+      <% } %>
+    </article>
+  </div>
+</div>

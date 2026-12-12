@@ -1,0 +1,10 @@
+<div class="cbwa-columns cbwa-columns--<%= (block.items || []).length %>">
+  <% (block.items || []).forEach((column) => { %>
+    <div class="cbwa-column">
+      <% if (column.title) { %>
+        <h3 class="cbwa-column-title"><%= column.title %></h3>
+      <% } %>
+      <div class="cbwa-column-body"><%- column.html %></div>
+    </div>
+  <% }) %>
+</div>

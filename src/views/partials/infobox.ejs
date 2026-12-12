@@ -1,0 +1,73 @@
+<aside class="cbwa-infobox" aria-label="<%= infobox.title || article.title %> infobox">
+  <% if (infobox.title) { %>
+    <p class="cbwa-infobox-title"><%= infobox.title %></p>
+  <% } %>
+
+  <% if (infobox.subtitle) { %>
+    <p class="cbwa-infobox-subtitle"><%= infobox.subtitle %></p>
+  <% } %>
+
+  <% if (infobox.kicker) { %>
+    <p class="cbwa-infobox-kicker"><%= infobox.kicker %></p>
+  <% } %>
+
+  <% if (infobox.images && infobox.images.length) { %>
+    <div class="cbwa-infobox-gallery cbwa-infobox-gallery--<%= infobox.galleryColumns || 2 %>">
+      <% infobox.images.forEach((image) => { %>
+        <figure class="cbwa-infobox-gallery-item">
+          <img src="<%= image.url %>" alt="<%= image.alt || '' %>" loading="lazy">
+          <% if (image.caption) { %>
+            <figcaption><%= image.caption %></figcaption>
+          <% } %>
+        </figure>
+      <% }) %>
+    </div>
+
+    <% if (infobox.galleryCaption) { %>
+      <p class="cbwa-infobox-gallery-caption"><%= infobox.galleryCaption %></p>
+    <% } %>
+  <% } %>
+
+  <% if (infobox.caption) { %>
+    <p class="cbwa-infobox-caption"><%= infobox.caption %></p>
+  <% } %>
+
+  <% (infobox.sections || []).forEach((section) => { %>
+    <% if (section.type === 'rows') { %>
+      <% if (section.heading) { %>
+        <p class="cbwa-infobox-group"><%= section.heading %></p>
+      <% } %>
+
+      <% (section.rows || []).forEach((row) => { %>
+        <div class="cbwa-infobox-row">
+          <div class="cbwa-infobox-label"><%= row.label %></div>
+          <div class="cbwa-infobox-data"><%- row.value %></div>
+        </div>
+      <% }) %>
+    <% } else if (section.type === 'columns') { %>
+      <% if (section.heading) { %>
+        <p class="cbwa-infobox-group cbwa-infobox-group--wide"><%= section.heading %></p>
+      <% } %>
+
+      <div class="cbwa-infobox-columns cbwa-infobox-columns--<%= (section.columns || []).length %>">
+        <% (section.columns || []).forEach((column) => { %>
+          <div class="cbwa-infobox-column">
+            <% if (column.heading) { %>
+              <p class="cbwa-infobox-column-heading"><%= column.heading %></p>
+            <% } %>
+
+            <% (column.groups || []).forEach((group) => { %>
+              <% if (group.heading) { %>
+                <p class="cbwa-infobox-subheading"><%= group.heading %></p>
+              <% } %>
+
+              <%- include('infobox-items', { items: group.items || [] }) %>
+            <% }) %>
+          </div>
+        <% }) %>
+      </div>
+    <% } else if (section.type === 'heading') { %>
+      <p class="cbwa-infobox-group cbwa-infobox-group--wide"><%= section.text %></p>
+    <% } %>
+  <% }) %>
+</aside>
