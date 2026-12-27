@@ -1,73 +1,36 @@
-<aside class="cbwa-infobox" aria-label="<%= infobox.title || article.title %> infobox">
-  <% if (infobox.title) { %>
-    <p class="cbwa-infobox-title"><%= infobox.title %></p>
-  <% } %>
-
-  <% if (infobox.subtitle) { %>
-    <p class="cbwa-infobox-subtitle"><%= infobox.subtitle %></p>
-  <% } %>
-
-  <% if (infobox.kicker) { %>
-    <p class="cbwa-infobox-kicker"><%= infobox.kicker %></p>
-  <% } %>
-
-  <% if (infobox.images && infobox.images.length) { %>
-    <div class="cbwa-infobox-gallery cbwa-infobox-gallery--<%= infobox.galleryColumns || 2 %>">
-      <% infobox.images.forEach((image) => { %>
-        <figure class="cbwa-infobox-gallery-item">
-          <img src="<%= image.url %>" alt="<%= image.alt || '' %>" loading="lazy">
-          <% if (image.caption) { %>
-            <figcaption><%= image.caption %></figcaption>
-          <% } %>
-        </figure>
-      <% }) %>
+<%
+    const _ib = locals.view && locals.view.infobox;
+    const _a  = locals.article || {};
+%>
+<% if (_ib && _ib.hasContent) { %>
+<aside class="wk-infobox" aria-label="Summary">
+    <div class="wk-infobox-title">
+        <% if (_ib.kicker) { %><span class="wk-infobox-kicker"><%= _ib.kicker %></span><% } %>
+        <strong><%= _ib.title || _a.title || locals.title %></strong>
+        <% if (_ib.subtitle) { %><span class="wk-infobox-sub"><%= _ib.subtitle %></span><% } %>
     </div>
 
-    <% if (infobox.galleryCaption) { %>
-      <p class="cbwa-infobox-gallery-caption"><%= infobox.galleryCaption %></p>
-    <% } %>
-  <% } %>
-
-  <% if (infobox.caption) { %>
-    <p class="cbwa-infobox-caption"><%= infobox.caption %></p>
-  <% } %>
-
-  <% (infobox.sections || []).forEach((section) => { %>
-    <% if (section.type === 'rows') { %>
-      <% if (section.heading) { %>
-        <p class="cbwa-infobox-group"><%= section.heading %></p>
-      <% } %>
-
-      <% (section.rows || []).forEach((row) => { %>
-        <div class="cbwa-infobox-row">
-          <div class="cbwa-infobox-label"><%= row.label %></div>
-          <div class="cbwa-infobox-data"><%- row.value %></div>
+    <% if (_ib.images.length) { %>
+    <div class="wk-infobox-img">
+        <div class="wk-infobox-gal" style="--cols: <%= _ib.cols %>">
+            <% _ib.images.forEach(function (im) { %><img src="<%= im.url %>" alt="<%= im.alt %>" loading="lazy"><% }) %>
         </div>
-      <% }) %>
-    <% } else if (section.type === 'columns') { %>
-      <% if (section.heading) { %>
-        <p class="cbwa-infobox-group cbwa-infobox-group--wide"><%= section.heading %></p>
-      <% } %>
-
-      <div class="cbwa-infobox-columns cbwa-infobox-columns--<%= (section.columns || []).length %>">
-        <% (section.columns || []).forEach((column) => { %>
-          <div class="cbwa-infobox-column">
-            <% if (column.heading) { %>
-              <p class="cbwa-infobox-column-heading"><%= column.heading %></p>
-            <% } %>
-
-            <% (column.groups || []).forEach((group) => { %>
-              <% if (group.heading) { %>
-                <p class="cbwa-infobox-subheading"><%= group.heading %></p>
-              <% } %>
-
-              <%- include('infobox-items', { items: group.items || [] }) %>
-            <% }) %>
-          </div>
-        <% }) %>
-      </div>
-    <% } else if (section.type === 'heading') { %>
-      <p class="cbwa-infobox-group cbwa-infobox-group--wide"><%= section.text %></p>
+        <% if (_ib.caption) { %><div class="wk-infobox-cap"><%= _ib.caption %></div><% } %>
+        <% if (_ib.galleryCaption) { %><div class="wk-infobox-cap"><%= _ib.galleryCaption %></div><% } %>
+    </div>
     <% } %>
-  <% }) %>
+
+    <% if (_ib.sections.length) { %>
+    <table>
+        <% _ib.sections.forEach(function (sec) { %>
+        <tbody>
+            <% if (sec.heading) { %><tr class="wk-infobox-sec"><th colspan="2"><%= sec.heading %></th></tr><% } %>
+            <% sec.rows.forEach(function (r) { %>
+            <tr><th scope="row"><%= r.label %></th><td><%- r.html %></td></tr>
+            <% }) %>
+        </tbody>
+        <% }) %>
+    </table>
+    <% } %>
 </aside>
+<% } %>

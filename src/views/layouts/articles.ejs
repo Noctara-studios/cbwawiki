@@ -1,0 +1,578 @@
+<%
+    const art = locals.article || null;
+    const pick = (...keys) => {
+        if (!art) return null;
+        for (const k of keys) if (art[k] !== undefined && art[k] !== null && art[k] !== '') return art[k];
+        return null;
+    };
+    const humanize = (s) => String(s || '').replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim()
+        .replace(/^./, c => c.toUpperCase());
+
+    const display    = String(pick('title') || humanize(locals.title) || 'Untitled');
+    const hatnote    = pick('hatnote');
+    const categories = (locals.view && locals.view.categories) || [];
+    const subtitle   = pick('subtitle');
+    const status     = String(pick('status') || 'published').toLowerCase();
+
+    const when = pick('updated_at', 'updatedAt', 'last_edited', 'created_at', 'createdAt');
+    let whenStr = null;
+    if (when) {
+        const d = new Date(when);
+        if (!isNaN(d)) {
+            whenStr = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+                    + ', at ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' (UTC)';
+        }
+    }
+%><!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <% if (subtitle) { %><meta name="description" content="<%= String(subtitle).slice(0, 200) %>"><% } %>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-MKn5NWVBEuQXJE7TSKSgPUmMiSCmVTfCsR+VSSeQpHnoyJQZZFn/kBn+Ht5jZDPQ" crossorigin="anonymous">
+    <script type="module" src="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-+PW0IDVGGwmpaBQvcXY+W0BcpHpITFB3dSfSoGvDdHtLbrLpSbpGcvtQRM/BJpz+" crossorigin="anonymous"></script>
+    <title><%= art ? display + ' – CBWAwiki' : (locals.title || 'CBWAwiki') %></title>
+
+    <style>
+        :root {
+            color-scheme: dark;
+            --wk-accent:   #4da3ff;
+            --wk-accent-2: #6a5cff;
+            --wk-accent-3: #42adff;
+            --wk-grad:      linear-gradient(to right, #42adff, #6a4bff);
+            --wk-grad-diag: linear-gradient(135deg, #2a86e0, #3a2fd0);
+            --wk-text:     #e6ebf5;
+            --wk-muted:    #9aa7bf;
+            --wk-border:   #2a3858;
+            --wk-soft:     #131c32;
+            --wk-bg:       #0b1020;
+            --wk-link:     #6db4ff;
+            --wk-visited:  #b4a6ff;
+            --wk-red:      #ff7b7b;
+            --wk-shadow:   0 2px 10px rgba(0, 0, 0, .45);
+            --wk-warn-bg:     #2b2410;
+            --wk-warn-border: #7a5f1a;
+            --wk-warn-text:   #f3dca0;
+            --wk-mark-bg:     #4d4412;
+            --wk-mark-text:   #ffffff;
+        }
+        :root[data-bs-theme="light"] {
+            color-scheme: light;
+            --wk-accent:   #0077ff;
+            --wk-accent-2: #1900ff;
+            --wk-grad:      linear-gradient(to right, #42adff, #1900ff);
+            --wk-grad-diag: linear-gradient(135deg, #42adff, #1900ff);
+            --wk-text:     #1f2430;
+            --wk-muted:    #5b6677;
+            --wk-border:   #cfdcf0;
+            --wk-soft:     #f3f8ff;
+            --wk-bg:       #ffffff;
+            --wk-link:     #0b5fd1;
+            --wk-visited:  #5b3fc4;
+            --wk-red:      #cc2b2b;
+            --wk-shadow:   0 1px 3px rgba(25, 0, 255, .08);
+            --wk-warn-bg:     #fff8e6;
+            --wk-warn-border: #f0c36d;
+            --wk-warn-text:   #5c4400;
+            --wk-mark-bg:     #fff3a3;
+            --wk-mark-text:   #000000;
+        }
+        body { background: var(--wk-bg); color: var(--wk-text); }
+        .wk { color: var(--wk-text); font-family: Arial, Helvetica, sans-serif; }
+        .wk [hidden] { display: none !important; }
+
+        .wk-progress { position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 1050; background: transparent; pointer-events: none; }
+        .wk-progress > span { display: block; height: 100%; width: 100%; background: var(--wk-grad, linear-gradient(to right,#42adff,#1900ff)); transform: scaleX(0); transform-origin: left; }
+        .wk-totop {
+            position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 1040;
+            width: 2.6rem; height: 2.6rem; border: 0; border-radius: 50%;
+            background: var(--wk-grad-diag); color: #fff; font-size: 1.2rem; line-height: 1;
+            box-shadow: 0 4px 14px rgba(25, 0, 255, .35); cursor: pointer;
+            opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity .2s, transform .2s;
+        }
+        .wk-totop.is-visible { opacity: 1; transform: none; pointer-events: auto; }
+        .wk-toast {
+            position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%) translateY(20px); z-index: 1060;
+            background: var(--wk-text); color: var(--wk-bg); padding: .55rem 1rem; border-radius: 999px; font-size: .9rem;
+            opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+        }
+        .wk-toast.is-visible { opacity: 1; transform: translateX(-50%); }
+
+        .wk-wrap {
+            max-width: 1280px; margin: 0 auto; padding: 0 1rem 2.5rem;
+            display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 2rem; align-items: start;
+        }
+        .wk-main { min-width: 0; }
+
+        .wk-side { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; padding-right: .25rem; font-size: .9rem; }
+        .wk-box { margin-bottom: 1.25rem; }
+        .wk-box-head {
+            display: flex; align-items: center; justify-content: space-between;
+            font-weight: 700; padding: 0 .5rem .35rem; margin-bottom: .35rem;
+            border-bottom: 2px solid transparent;
+            border-image: var(--wk-grad) 1;
+        }
+        .wk-linkbtn {
+            background: none; border: 0; padding: 0; color: var(--wk-link); cursor: pointer; font: inherit; font-size: .8rem; font-weight: 400;
+        }
+        .wk-linkbtn:hover { text-decoration: underline; }
+        .wk-toc ol, .wk-tools ul { list-style: none; margin: 0; padding: 0; }
+        .wk-toc a {
+            display: block; padding: .22rem .5rem; color: var(--wk-text); text-decoration: none;
+            border-left: 3px solid transparent; border-radius: 0 6px 6px 0; line-height: 1.3;
+        }
+        .wk-toc a:hover { background: var(--wk-soft); color: var(--wk-link); }
+        .wk-toc a.is-active { border-left-color: var(--wk-accent); background: var(--wk-soft); font-weight: 700; color: var(--wk-accent); }
+        .wk-toc .l1 a { padding-left: 1.4rem; font-size: .85rem; }
+        .wk-toc .l2 a { padding-left: 2.2rem; font-size: .82rem; color: var(--wk-muted); }
+        .wk-toc-num { color: var(--wk-muted); margin-right: .4rem; font-weight: 400; }
+        .wk-tools button {
+            display: block; width: 100%; text-align: left; background: none; border: 0; cursor: pointer;
+            padding: .28rem .5rem; color: var(--wk-link); font: inherit; border-radius: 6px;
+        }
+        .wk-tools button:hover { background: var(--wk-soft); text-decoration: underline; }
+        .wk-sizes { display: flex; gap: .35rem; padding: .3rem .5rem; }
+        .wk-sizes button {
+            flex: 1; padding: .2rem 0; border: 1px solid var(--wk-border); background: var(--wk-bg); color: var(--wk-text);
+            border-radius: 6px; cursor: pointer; font-family: inherit; text-align: center;
+        }
+        .wk-sizes button[aria-pressed="true"] { background: var(--wk-accent); border-color: var(--wk-accent); color: #fff; }
+
+        .wk-tabs { display: flex; align-items: flex-end; border-bottom: 1px solid var(--wk-border); margin-bottom: 1rem; font-size: .9rem; }
+        .wk-tabs .spacer { flex: 1; }
+        .wk-tab {
+            padding: .5rem .9rem; color: var(--wk-link); text-decoration: none; border-bottom: 3px solid transparent;
+            margin-bottom: -1px; white-space: nowrap;
+        }
+        a.wk-tab:hover { background: var(--wk-soft); }
+        .wk-tab.is-active { color: var(--wk-text); font-weight: 700; border-bottom-color: var(--wk-accent); }
+        .wk-tab.is-disabled { color: var(--wk-muted); opacity: .6; cursor: not-allowed; }
+        .wk-title {
+            font-size: 2rem; font-weight: 700; margin: 0 0 .15rem; padding-bottom: .4rem; line-height: 1.2;
+            background: var(--wk-grad) left bottom / 100% 3px no-repeat;
+        }
+        .wk-subtitle { font-size: 1.15rem; color: var(--wk-muted); margin: .45rem 0 0; font-style: italic; }
+        .wk-draft {
+            margin: 0 0 1rem; padding: .55rem .9rem; border: 1px solid var(--wk-warn-border); border-left-width: 4px; border-radius: 8px;
+            background: var(--wk-warn-bg); color: var(--wk-warn-text); font-size: .9rem;
+        }
+        .wk-tagline { color: var(--wk-muted); font-size: .88rem; margin: .5rem 0 1rem; }
+        .wk-hatnote {
+            font-style: italic; padding: .4rem .9rem; margin-bottom: 1rem; font-size: .92rem;
+            border-left: 4px solid var(--wk-accent-3); background: var(--wk-soft); border-radius: 0 8px 8px 0;
+        }
+
+        .wk-content { font-size: 1rem; line-height: 1.7; overflow-wrap: break-word; }
+        .wk[data-size="small"] .wk-content { font-size: .9rem; }
+        .wk[data-size="large"] .wk-content { font-size: 1.15rem; }
+        .wk-content p { margin: 0 0 .9rem; }
+        .wk-content a { color: var(--wk-link); text-decoration: none; }
+        .wk-content a:hover { text-decoration: underline; }
+        .wk-content a:visited { color: var(--wk-visited); }
+        .wk-content a.new { color: var(--wk-red); }
+        .wk-content a.wk-ext::after {
+            content: ""; display: inline-block; width: .7em; height: .7em; margin-left: .25em; background: currentColor; opacity: .65;
+            -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 1h5v5M11 1 5.5 6.5M9 7v3.5H1.5V3H5' fill='none' stroke='black' stroke-width='1.4'/%3E%3C/svg%3E") center / contain no-repeat;
+                    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 1h5v5M11 1 5.5 6.5M9 7v3.5H1.5V3H5' fill='none' stroke='black' stroke-width='1.4'/%3E%3C/svg%3E") center / contain no-repeat;
+        }
+
+        .wk-content h2, .wk-content h3, .wk-content h4 { position: relative; line-height: 1.3; scroll-margin-top: 1rem; overflow: hidden; }
+        .wk-title, .wk-content h2, .wk-content h4 { color: var(--wk-text); }
+        .wk-content table { color: inherit; }
+        .wk-content img { opacity: .94; }
+        .wk-content h2 { font-size: 1.55rem; margin: 1.8rem 0 .8rem; padding-bottom: .25rem; border-bottom: 1px solid var(--wk-border); }
+        .wk-content h2::after { content: ""; position: absolute; left: 0; bottom: 0; width: 64px; height: 2px; background: var(--wk-grad); }
+        .wk-content h3 { font-size: 1.25rem; margin: 1.4rem 0 .6rem; color: var(--wk-accent); }
+        .wk-content h4 { font-size: 1.05rem; margin: 1.2rem 0 .5rem; }
+        .wk-collapse {
+            background: none; border: 0; padding: 0 .35rem 0 0; margin: 0; cursor: pointer; color: var(--wk-muted);
+            font-size: .8em; vertical-align: middle; transition: transform .15s;
+        }
+        .wk-collapse::before { content: "\25BE"; }
+        .wk-collapse[aria-expanded="false"] { transform: rotate(-90deg); }
+        .wk-anchor { opacity: 0; margin-left: .45rem; font-size: .7em; text-decoration: none !important; color: var(--wk-muted) !important; }
+        .wk-content h2:hover .wk-anchor, .wk-content h3:hover .wk-anchor, .wk-content h4:hover .wk-anchor, .wk-anchor:focus { opacity: 1; }
+
+        .wk-content ul, .wk-content ol { margin: 0 0 .9rem 1.3rem; padding-left: .8rem; }
+        .wk-content li { margin-bottom: .2rem; }
+        .wk-content blockquote {
+            margin: 1rem 0; padding: .6rem 1rem; border-left: 4px solid var(--wk-accent); background: var(--wk-soft); border-radius: 0 8px 8px 0;
+        }
+        .wk-content code { background: var(--wk-soft); border: 1px solid var(--wk-border); border-radius: 4px; padding: .05rem .35rem; font-size: .9em; }
+        .wk-content pre { background: var(--wk-soft); border: 1px solid var(--wk-border); border-radius: 8px; padding: .8rem 1rem; overflow-x: auto; }
+        .wk-content pre code { background: none; border: 0; padding: 0; }
+        .wk-content hr { border: 0; height: 1px; background: var(--wk-border); opacity: 1; }
+        .wk-content img { max-width: 100%; height: auto; }
+        .wk-content figure, .wk-content .thumb {
+            float: right; clear: right; max-width: 300px; margin: .3rem 0 1rem 1.5rem; padding: .35rem;
+            border: 1px solid var(--wk-border); background: var(--wk-soft); border-radius: 8px; font-size: .85rem;
+        }
+        .wk-content figure.left, .wk-content .thumb.left { float: left; clear: left; margin: .3rem 1.5rem 1rem 0; }
+        .wk-content figure.center, .wk-content .thumb.center { float: none; margin: 1rem auto; }
+        .wk-content figure.wk-wide { float: none; max-width: 100%; margin: 1rem 0; }
+        .wk-content blockquote cite { display: block; margin-top: .35rem; font-size: .88em; color: var(--wk-muted); font-style: normal; }
+        .wk-content blockquote cite::before { content: "\2014\00a0"; }
+        .wk-callout { margin: 1rem 0; padding: .6rem 1rem; border: 1px solid var(--wk-warn-border); border-left-width: 4px; background: var(--wk-warn-bg); color: var(--wk-warn-text); border-radius: 8px; clear: both; }
+        .wk-callout p { margin: .3rem 0 0; }
+        .wk-checklist { list-style: none; margin-left: 0; padding-left: .2rem; }
+        .wk-content figure img { display: block; width: 100%; border-radius: 4px; }
+        .wk-content figcaption { padding: .35rem .2rem 0; color: var(--wk-muted); }
+        .wk-content table { border-collapse: collapse; max-width: 100%; margin: 1rem 0; display: block; overflow-x: auto; }
+        .wk-content table th, .wk-content table td { border: 1px solid var(--wk-border); padding: .4rem .7rem; }
+        .wk-content table th { background: var(--wk-soft); }
+        .wk-content .wikitable { background: var(--wk-bg); }
+        .wk-content .wikitable caption { caption-side: top; text-align: left; font-weight: 700; padding: .3rem 0; }
+
+        .wk-ref { font-size: .72em; line-height: 0; }
+        .wk-ref a { padding: 0 1px; }
+        .wk-content .cn { font-size: .72em; vertical-align: super; color: var(--wk-accent); cursor: help; }
+        .wk-references { font-size: .9rem; columns: 1; }
+        .wk-references li:target, .wk-ref:target a { background: var(--wk-mark-bg); color: var(--wk-mark-text) !important; border-radius: 3px; }
+        .wk-backref { font-weight: 700; margin-right: .2rem; }
+        .wk-empty { color: var(--wk-muted); font-style: italic; }
+
+        .wk-pagefoot { clear: both; margin-top: 2rem; }
+        .wk-cats {
+            display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .5rem;
+            padding: .6rem .9rem; border: 1px solid var(--wk-border); background: var(--wk-soft); border-radius: 10px; font-size: .9rem;
+        }
+        .wk-cats strong { margin-right: .3rem; }
+        .wk-chip { padding: .1rem .6rem; border-radius: 999px; background: var(--wk-bg); border: 1px solid var(--wk-border); color: var(--wk-link); }
+        .wk-lastedit { margin-top: 1rem; color: var(--wk-muted); font-size: .82rem; padding-top: .6rem; border-top: 1px solid var(--wk-border); }
+
+        .wk-infobox {
+            float: right; clear: right; width: 300px; max-width: 100%; margin: 0 0 1.2rem 1.5rem;
+            border: 1px solid var(--wk-border); border-radius: 10px; background: var(--wk-soft);
+            overflow: hidden; box-shadow: var(--wk-shadow); font-size: .88rem; line-height: 1.45;
+        }
+        .wk-infobox-title {
+            margin: 0; padding: .65rem .8rem; text-align: center; color: #fff; font-size: 1.05rem; font-weight: 700;
+            background: var(--wk-grad-diag);
+        }
+        .wk-infobox-title strong { display: block; }
+        .wk-infobox-kicker { display: block; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; opacity: .85; font-weight: 400; }
+        .wk-infobox-sub { display: block; font-size: .8rem; font-weight: 400; opacity: .9; margin-top: .1rem; }
+        .wk-infobox-gal { display: grid; grid-template-columns: repeat(var(--cols, 1), 1fr); gap: .35rem; }
+        .wk-infobox-gal img { width: 100%; height: 100%; object-fit: cover; }
+        .wk-infobox .wk-infobox-sec th { width: auto; text-align: center; color: var(--wk-text); background: color-mix(in srgb, var(--wk-accent-3) 22%, var(--wk-soft)); }
+        .wk-infobox-img { background: var(--wk-bg); text-align: center; padding: .6rem; border-bottom: 1px solid var(--wk-border); }
+        .wk-infobox-img img { max-width: 100%; height: auto; border-radius: 6px; }
+        .wk-infobox-cap { font-size: .8rem; color: var(--wk-muted); padding-top: .35rem; }
+        .wk-infobox table { width: 100%; border-collapse: collapse; }
+        .wk-infobox th, .wk-infobox td { padding: .42rem .7rem; vertical-align: top; border-top: 1px solid var(--wk-border); text-align: left; }
+        .wk-infobox tr:first-child th, .wk-infobox tr:first-child td { border-top: 0; }
+        .wk-infobox th { width: 38%; font-weight: 700; color: var(--wk-accent); }
+        .wk-infobox td { background: var(--wk-bg); }
+
+        .wk-dialog { border: 1px solid var(--wk-border); border-radius: 14px; padding: 0; max-width: min(620px, 92vw); width: 100%; background: var(--wk-bg); color: var(--wk-text); box-shadow: 0 20px 50px rgba(0, 0, 0, .3); }
+        .wk-dialog::backdrop { background: rgba(0, 4, 20, .7); }
+        .wk-dialog header { padding: .8rem 1.1rem; font-weight: 700; color: #fff; background: var(--wk-grad-diag); }
+        .wk-dialog .body { padding: 1rem 1.1rem; }
+        .wk-dialog pre { white-space: pre-wrap; background: var(--wk-soft); border: 1px solid var(--wk-border); border-radius: 8px; padding: .8rem; font: inherit; font-size: .9rem; margin: 0; }
+        .wk-dialog footer { display: flex; justify-content: flex-end; gap: .5rem; padding: 0 1.1rem 1rem; }
+        .wk-btn { border: 1px solid var(--wk-border); background: var(--wk-bg); color: var(--wk-text); padding: .4rem .9rem; border-radius: 8px; cursor: pointer; font: inherit; }
+        .wk-btn.primary { background: var(--wk-accent); border-color: var(--wk-accent); color: #fff; }
+
+        @media (max-width: 900px) {
+            .wk-wrap { grid-template-columns: 1fr; gap: 1rem; }
+            .wk-side { position: static; max-height: none; overflow: visible; }
+            .wk-tools { display: none; }
+        }
+        @media (max-width: 640px) {
+            .wk-infobox, .wk-content figure, .wk-content .thumb { float: none; width: 100%; max-width: 100%; margin: 0 0 1rem; }
+            .wk-title { font-size: 1.6rem; }
+            .wk-tab { padding: .5rem .6rem; }
+        }
+
+        @media print {
+            nav.navbar, footer, .wk-side, .wk-tabs, .wk-totop, .wk-progress, .wk-toast, .wk-collapse, .wk-anchor { display: none !important; }
+            .wk-wrap { display: block; max-width: none; padding: 0; }
+            .wk [hidden] { display: block !important; }
+            .wk-content a { color: inherit; text-decoration: underline; }
+        }
+        @media (prefers-reduced-motion: reduce) { .wk * { transition: none !important; } }
+    </style>
+</head>
+<body>
+    <%- include('../partials/navbar') %>
+
+<% if (art) { %>
+    <div class="wk" data-size="standard"
+         data-title="<%= display %>"
+         data-updated="<%= whenStr || '' %>">
+
+        <div class="wk-progress" aria-hidden="true"><span id="wk-progress-bar"></span></div>
+
+        <div class="wk-wrap">
+
+            <aside class="wk-side" aria-label="Article navigation">
+                <nav class="wk-box wk-toc" id="wk-toc-box" aria-label="Contents" hidden>
+                    <div class="wk-box-head">
+                        <span>Contents</span>
+                        <button type="button" class="wk-linkbtn" id="wk-toc-toggle" aria-expanded="true">hide</button>
+                    </div>
+                    <ol id="wk-toc"></ol>
+                </nav>
+
+                <div class="wk-box wk-tools">
+                    <div class="wk-box-head"><span>Tools</span></div>
+                    <ul>
+                        <li><button type="button" id="wk-collapse-all">Collapse all sections</button></li>
+                        <li><button type="button" id="wk-copy-link">Copy permanent link</button></li>
+                        <li><button type="button" id="wk-cite-btn">Cite this page</button></li>
+                        <li><button type="button" id="wk-print">Print / save as PDF</button></li>
+                    </ul>
+                    <div class="wk-box-head" style="margin-top:.9rem"><span>Text size</span></div>
+                    <div class="wk-sizes" role="group" aria-label="Text size">
+                        <button type="button" data-size="small"    aria-pressed="false" style="font-size:.8rem">A</button>
+                        <button type="button" data-size="standard" aria-pressed="true">A</button>
+                        <button type="button" data-size="large"    aria-pressed="false" style="font-size:1.15rem">A</button>
+                    </div>
+                </div>
+            </aside>
+
+            <main class="wk-main">
+                <div class="wk-tabs" role="tablist" aria-label="Page views">
+                    <a class="wk-tab is-active" role="tab" aria-selected="true" href="/wiki/<%= encodeURIComponent(art.slug || locals.title || '') %>">Article</a>
+                    <span class="wk-tab is-disabled" role="tab" aria-disabled="true" title="Discussion pages are not available yet">Talk</span>
+                    <span class="spacer"></span>
+                    <a class="wk-tab is-active" role="tab" aria-selected="true" href="/wiki/<%= encodeURIComponent(art.slug || locals.title || '') %>">Read</a>
+                    <a class="wk-tab" role="tab" aria-selected="true" href="/wiki/<%= encodeURIComponent(art.slug || locals.title || '') %>/edit">Edit</a>
+                    <span class="wk-tab is-disabled" role="tab" aria-disabled="true" title="History is not available yet">View history</span>
+                </div>
+
+                <h1 class="wk-title"><%= display %></h1>
+                <% if (subtitle) { %><p class="wk-subtitle"><%= subtitle %></p><% } %>
+                <div class="wk-tagline">From CBWAwiki</div>
+
+                <% if (status === 'draft') { %>
+                <div class="wk-draft" role="status"><strong>This article is a draft.</strong> It may be incomplete and is not final.</div>
+                <% } %>
+
+                <% if (hatnote) { %><div class="wk-hatnote" role="note"><%= hatnote %></div><% } %>
+
+                <article class="wk-article">
+                    <%- include('../partials/infobox') %>
+                    <div id="wk-content" class="wk-content">
+                        <%- body %>
+                    </div>
+                </article>
+
+                <div class="wk-pagefoot">
+                    <% if (categories.length) { %>
+                    <div class="wk-cats" aria-label="Categories">
+                        <strong>Categories:</strong>
+                        <% categories.forEach(function (c) { %><span class="wk-chip"<% if (c.slug) { %> title="<%= c.slug %>"<% } %>><%= c.name %></span><% }) %>
+                    </div>
+                    <% } %>
+                    <% if (whenStr) { %><div class="wk-lastedit">This page was last edited on <%= whenStr %>.</div><% } %>
+                </div>
+            </main>
+        </div>
+
+        <button type="button" class="wk-totop" id="wk-totop" aria-label="Back to top">&#8593;</button>
+        <div class="wk-toast" id="wk-toast" role="status" aria-live="polite"></div>
+
+        <dialog class="wk-dialog" id="wk-cite">
+            <header>Cite this page</header>
+            <div class="body"><pre id="wk-cite-text"></pre></div>
+            <footer>
+                <button type="button" class="wk-btn primary" id="wk-cite-copy">Copy</button>
+                <button type="button" class="wk-btn" id="wk-cite-close">Close</button>
+            </footer>
+        </dialog>
+    </div>
+<% } else { %>
+    <main class="container"><%- body %></main>
+<% } %>
+
+    <%- include('../partials/footer') %>
+
+<% if (art) { %>
+<script>
+(function () {
+    'use strict';
+    var root = document.querySelector('.wk');
+    var content = document.getElementById('wk-content');
+    if (!root || !content) return;
+
+    var $ = function (id) { return document.getElementById(id); };
+    var store = {
+        get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+        set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+    };
+    var toastEl = $('wk-toast'), toastTimer;
+    function toast(msg) {
+        toastEl.textContent = msg; toastEl.classList.add('is-visible');
+        clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.classList.remove('is-visible'); }, 1800);
+    }
+    function copy(text, okMsg) {
+        function fallback() {
+            var t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+            document.body.appendChild(t); t.select();
+            try { document.execCommand('copy'); toast(okMsg); } catch (e) { toast('Could not copy'); }
+            document.body.removeChild(t);
+        }
+        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function () { toast(okMsg); }, fallback);
+        else fallback();
+    }
+
+    var refList = $('wk-references');
+    if (refList) {
+        var items = refList.querySelectorAll(':scope > li');
+        var seen = {};
+        Array.prototype.forEach.call(content.querySelectorAll('.wk-ref[id^="cite-ref-"]'), function (el) { seen[+el.id.replace('cite-ref-', '')] = true; });
+        var walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT, {
+            acceptNode: function (n) {
+                if (!/\[\d+\]/.test(n.nodeValue)) return NodeFilter.FILTER_REJECT;
+                return n.parentElement.closest('a,code,pre,script,style,#wk-references,.wk-ref,h1,h2,h3,h4')
+                    ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+            }
+        });
+        var textNodes = [];
+        while (walker.nextNode()) textNodes.push(walker.currentNode);
+        textNodes.forEach(function (node) {
+            var frag = document.createDocumentFragment();
+            node.nodeValue.split(/(\[\d+\])/).forEach(function (part) {
+                var m = /^\[(\d+)\]$/.exec(part), n = m ? +m[1] : 0;
+                if (m && n >= 1 && n <= items.length) {
+                    var sup = document.createElement('sup'); sup.className = 'wk-ref';
+                    if (!seen[n]) { sup.id = 'cite-ref-' + n; seen[n] = true; }
+                    var a = document.createElement('a'); a.href = '#cite-' + n; a.textContent = '[' + n + ']';
+                    sup.appendChild(a); frag.appendChild(sup);
+                } else if (part) frag.appendChild(document.createTextNode(part));
+            });
+            node.parentNode.replaceChild(frag, node);
+        });
+        items.forEach(function (li, i) {
+            var n = i + 1; li.id = 'cite-' + n;
+            if (seen[n] && !li.querySelector('.wk-backref')) {
+                var b = document.createElement('a'); b.className = 'wk-backref'; b.href = '#cite-ref-' + n; b.title = 'Jump back'; b.textContent = '\u2191';
+                li.insertBefore(b, li.firstChild); li.insertBefore(document.createTextNode(' '), b.nextSibling);
+            }
+        });
+    }
+
+    var heads = Array.prototype.slice.call(content.querySelectorAll('h2, h3, h4'));
+    var used = {};
+    function slugify(s) { return s.toLowerCase().trim().replace(/[^\w\s-]/g, '').replace(/\s+/g, '_') || 'section'; }
+    var counters = [0, 0, 0];
+    var tocBox = $('wk-toc-box'), toc = $('wk-toc');
+
+    heads.forEach(function (h) {
+        var label = h.textContent.trim();
+        var id = h.id || slugify(label), base = id, k = 2;
+        while (used[id] || (!h.id && document.getElementById(id))) id = base + '_' + (k++);
+        used[id] = true; h.id = id;
+
+        var lvl = +h.tagName.charAt(1) - 2;
+        counters[lvl]++; for (var j = lvl + 1; j < 3; j++) counters[j] = 0;
+        var num = counters.slice(0, lvl + 1).join('.');
+
+        var li = document.createElement('li'); li.className = 'l' + lvl;
+        var a = document.createElement('a'); a.href = '#' + id;
+        var sp = document.createElement('span'); sp.className = 'wk-toc-num'; sp.textContent = num;
+        a.appendChild(sp); a.appendChild(document.createTextNode(label));
+        li.appendChild(a); toc.appendChild(li);
+
+        var anchor = document.createElement('a'); anchor.className = 'wk-anchor'; anchor.href = '#' + id; anchor.title = 'Link to this section'; anchor.textContent = '#';
+        h.appendChild(anchor);
+
+        if (lvl === 0) {
+            var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'wk-collapse';
+            btn.setAttribute('aria-expanded', 'true'); btn.setAttribute('aria-label', 'Toggle section: ' + label);
+            btn.addEventListener('click', function () { setSection(h, btn.getAttribute('aria-expanded') !== 'true'); });
+            h.insertBefore(btn, h.firstChild);
+        }
+    });
+    if (heads.length >= 2) tocBox.hidden = false;
+
+    function sectionNodes(h) {
+        var out = [], n = h.nextElementSibling, lvl = +h.tagName.charAt(1);
+        while (n && !(/^H[1-6]$/.test(n.tagName) && +n.tagName.charAt(1) <= lvl)) { out.push(n); n = n.nextElementSibling; }
+        return out;
+    }
+    function setSection(h, open) {
+        var btn = h.querySelector('.wk-collapse'); if (!btn) return;
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        sectionNodes(h).forEach(function (n) { n.hidden = !open; });
+    }
+    var h2s = heads.filter(function (h) { return h.tagName === 'H2'; });
+    var allClosed = false;
+    $('wk-collapse-all').addEventListener('click', function () {
+        allClosed = !allClosed;
+        h2s.forEach(function (h) { setSection(h, !allClosed); });
+        this.textContent = allClosed ? 'Expand all sections' : 'Collapse all sections';
+    });
+
+    var tocToggle = $('wk-toc-toggle');
+    function setToc(open) { toc.hidden = !open; tocToggle.textContent = open ? 'hide' : 'show'; tocToggle.setAttribute('aria-expanded', open); }
+    tocToggle.addEventListener('click', function () { setToc(toc.hidden); });
+    if (window.matchMedia('(max-width: 900px)').matches) setToc(false);
+
+    Array.prototype.forEach.call(content.querySelectorAll('a[href]'), function (a) {
+        if (a.classList.contains('wk-anchor') || a.hash && a.pathname === location.pathname && a.hostname === location.hostname) return;
+        if (a.hostname && a.hostname !== location.hostname && /^https?:$/.test(a.protocol)) {
+            a.classList.add('wk-ext'); a.target = '_blank'; a.rel = 'noopener noreferrer';
+        }
+    });
+
+    var tocLinks = Array.prototype.slice.call(toc.querySelectorAll('a'));
+    var bar = $('wk-progress-bar'), totop = $('wk-totop'), ticking = false;
+    function onScroll() {
+        ticking = false;
+        var cur = null;
+        for (var i = 0; i < heads.length; i++) { if (heads[i].getBoundingClientRect().top <= 110) cur = heads[i]; else break; }
+        tocLinks.forEach(function (a) { a.classList.toggle('is-active', !!cur && a.getAttribute('href') === '#' + cur.id); });
+        var max = document.documentElement.scrollHeight - window.innerHeight;
+        bar.style.transform = 'scaleX(' + (max > 0 ? Math.min(1, window.scrollY / max) : 0) + ')';
+        totop.classList.toggle('is-visible', window.scrollY > 500);
+    }
+    window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+    totop.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    onScroll();
+
+    function reveal() {
+        if (!location.hash) return;
+        var el = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+        if (!el) return;
+        h2s.forEach(function (h) {
+            if (h === el) return;
+            var inside = sectionNodes(h).some(function (n) { return n === el || n.contains(el); });
+            if (inside) setSection(h, true);
+        });
+        el.scrollIntoView();
+    }
+    window.addEventListener('hashchange', reveal);
+    reveal();
+
+    var sizeBtns = Array.prototype.slice.call(document.querySelectorAll('.wk-sizes button'));
+    function setSize(s) {
+        root.setAttribute('data-size', s);
+        sizeBtns.forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-size') === s ? 'true' : 'false'); });
+        store.set('wk-size', s);
+    }
+    sizeBtns.forEach(function (b) { b.addEventListener('click', function () { setSize(b.getAttribute('data-size')); }); });
+    var saved = store.get('wk-size'); if (saved === 'small' || saved === 'large') setSize(saved);
+
+    $('wk-copy-link').addEventListener('click', function () { copy(location.href.split('#')[0], 'Link copied'); });
+    $('wk-print').addEventListener('click', function () { window.print(); });
+
+    var dlg = $('wk-cite'), citeText = $('wk-cite-text');
+    $('wk-cite-btn').addEventListener('click', function () {
+        var today = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+        var upd = root.getAttribute('data-updated');
+        citeText.textContent = 'CBWAwiki contributors. \u201C' + root.getAttribute('data-title') + '.\u201D CBWAwiki'
+            + (upd ? ', last edited ' + upd.split(',')[0] : '') + '. '
+            + location.href.split('#')[0] + ' (accessed ' + today + ').';
+        if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+    });
+    $('wk-cite-copy').addEventListener('click', function () { copy(citeText.textContent, 'Citation copied'); });
+    $('wk-cite-close').addEventListener('click', function () { dlg.close ? dlg.close() : dlg.removeAttribute('open'); });
+    dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+    
+})();
+</script>
+<% } %>
+</body>
+</html>

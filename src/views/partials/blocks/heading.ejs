@@ -1,9 +1,0 @@
-<% const level = block.level === 3 ? 3 : block.level === 4 ? 4 : 2 %>
-
-<% if (level === 3) { %>
-  <h3 id="<%= block.anchor %>" class="cbwa-section-title cbwa-section-title--h3"><%= block.text %></h3>
-<% } else if (level === 4) { %>
-  <h4 id="<%= block.anchor %>" class="cbwa-section-title cbwa-section-title--h4"><%= block.text %></h4>
-<% } else { %>
-  <h2 id="<%= block.anchor %>" class="cbwa-section-title"><%= block.text %></h2>
-<% } %>

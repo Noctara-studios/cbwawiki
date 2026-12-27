@@ -1,0 +1,6 @@
+<% const _v = locals.view; %>
+<% if (_v && _v.body.hasContent) { %>
+<%- _v.body.html %>
+<% } else { %>
+<p class="wk-empty">This article has no content yet.</p>
+<% } %>

@@ -1,0 +1,97 @@
+<link rel="stylesheet" href="/css/editor.css">
+
+<div class="ed" id="ed" data-preview="<%= slug ? '/wiki/' + encodeURIComponent(slug) + '/preview' : '/preview' %>">
+  <% if (slug) { %>
+  <nav class="ed-tabs" aria-label="Page views">
+    <a href="/wiki/<%= encodeURIComponent(slug) %>">Read</a>
+    <a href="/wiki/<%= encodeURIComponent(slug) %>/edit" aria-current="page">Edit</a>
+  </nav>
+  <% } %>
+  <header class="ed-head">
+    <h1><%= slug ? 'Edit article' : 'Add article' %></h1>
+    <div class="ed-switch" role="group" aria-label="Editor view">
+      <button type="button" data-view="write" aria-pressed="true">Write</button>
+      <button type="button" data-view="preview" aria-pressed="false">Preview</button>
+    </div>
+  </header>
+  <% if (error) { %><p class="ed-error" role="alert"><%= error %></p><% } %>
+
+  <div class="ed-split" data-showing="write">
+    <form method="POST" id="ed-form" class="ed-write"
+          action="<%= slug ? '/wiki/' + encodeURIComponent(slug) + '/edit' : '/added' %>"
+          <% if (error) { %>data-unsaved<% } %>>
+      <label>Title<input class="big" name="title" required></label>
+      <label>Subtitle<input name="subtitle"></label>
+      <label>Hatnote<input name="hatnote"></label>
+      <label>Status<select name="status"><option value="published">Published</option><option value="draft">Draft</option></select></label>
+
+      <h2>Sections</h2>
+      <div id="blocks"></div>
+      <button type="button" id="add-block">Add section</button>
+      <label>Categories, separated by commas<input name="categories"></label>
+
+      <div class="ed-box">
+        <h2>Infobox</h2>
+        <div>
+          <label>Title<input name="infobox[title]" placeholder="Same as article title"></label>
+          <label>Kicker<input name="infobox[kicker]"></label>
+          <label>Subtitle<input name="infobox[subtitle]"></label>
+          <label>Image links, one per line<textarea name="infobox[images]" rows="2"></textarea></label>
+          <label>Image caption<input name="infobox[caption]"></label>
+          <label>Gallery caption<input name="infobox[galleryCaption]"></label>
+          <label>Gallery columns<input type="number" name="infobox[galleryColumns]" min="1" max="4" value="2"></label>
+          <div id="infos"></div>
+          <button type="button" id="add-info">Add infobox group</button>
+        </div>
+      </div>
+
+      <div class="ed-actions">
+        <button type="submit" class="publish"><%= slug ? 'Save changes' : 'Publish article' %></button>
+        <a href="<%= slug ? '/wiki/' + encodeURIComponent(slug) : '/' %>">Cancel</a>
+      </div>
+    </form>
+
+    <section class="ed-preview" aria-label="Page preview">
+      <div class="ed-bar">
+        <strong>Preview</strong>
+        <span id="ed-status" role="status"></span>
+        <div role="group" aria-label="Preview size">
+          <button type="button" data-width="1280" aria-pressed="true">Desktop</button>
+          <button type="button" data-width="390" aria-pressed="false">Phone</button>
+        </div>
+      </div>
+      <div class="ed-stage" id="ed-stage"></div>
+    </section>
+  </div>
+</div>
+
+<template id="t-block">
+  <div class="ed-card" data-item>
+    <input type="hidden" data-name="origin">
+    <label>Heading<input data-name="main"></label>
+    <label>Style<select data-name="type"><option value="regular">Regular</option><option value="important">Important callout</option></select></label>
+    <label>Text<textarea data-name="description" rows="6"></textarea></label>
+    <label>References, one per line<textarea data-name="refferences" rows="2"></textarea></label>
+    <button type="button" data-remove>Remove section</button>
+  </div>
+</template>
+<template id="t-info">
+  <div class="ed-card" data-item>
+    <input type="hidden" data-name="id">
+    <input type="hidden" data-name="type">
+    <label>Group heading<input data-name="heading"></label>
+    <div data-rows></div>
+    <button type="button" data-row>Add row</button>
+    <button type="button" data-remove>Remove group</button>
+  </div>
+</template>
+<template id="t-row">
+  <div data-item>
+    <label>Label<input data-name="label"></label>
+    <label>Value<textarea data-name="value" rows="2"></textarea></label>
+    <button type="button" data-remove>Remove row</button>
+  </div>
+</template>
+
+<script type="application/json" id="ed-data"><%- JSON.stringify(form).replace(/</g, '\\u003c') %></script>
+<script src="/js/editor.js"></script>

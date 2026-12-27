@@ -1,5 +1,23 @@
-<h1 style="color:blue">Featured</h1>
+<h1 style="color:rgb(0, 110, 255)">Featured</h1>
 <div class="container-fluid p-1">
-    <h4>shit will be put here soon</h4>
-    <!-- after the db is established we shall put some relevent articles here, all with their separate divs -->
+   
+    <div style="display:grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: 100%; gap:50px;margin:10px">
+        <%articles.forEach(art =>{%>
+            <div  style="width:100%; border:2px solid transparent; background:linear-gradient(#001b2b, #010538) padding-box,linear-gradient(to right, #42adff,#1900ff) border-box; padding:10px">
+                <div>
+                    <h4><%=art.title%></h4>
+                    <p style="margin-bottom:-1px"><%=art.author%></p>
+                    <% const made = new Date(art.created_at || art.createdAt || NaN) %>
+                    <% if (!isNaN(made)) { %><p ><%=format(made, 'dd/MM/yyyy')%></p><% } %>
+                </div>
+                <div>
+                    
+                    <% if(art.hatnote){ %>
+                        <i><blockquote class="blockquote"><%=art.hatnote%></blockquote></i>
+                    <%}%>
+                    <a href="/wiki/<%=art.slug%>">Visit</a>
+                </div>
+            </div>
+        <%})%>
+    </div>
 </div>
