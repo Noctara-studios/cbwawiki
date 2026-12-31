@@ -21,16 +21,37 @@
     <% } %>
 
     <% if (_ib.sections.length) { %>
-    <table>
+    <div class="wk-infobox-sections">
         <% _ib.sections.forEach(function (sec) { %>
-        <tbody>
-            <% if (sec.heading) { %><tr class="wk-infobox-sec"><th colspan="2"><%= sec.heading %></th></tr><% } %>
-            <% sec.rows.forEach(function (r) { %>
-            <tr><th scope="row"><%= r.label %></th><td><%- r.html %></td></tr>
-            <% }) %>
-        </tbody>
+            <% if (sec.type === 'heading') { %>
+            <div class="wk-infobox-heading"><%= sec.heading %></div>
+            <% } else if (sec.type === 'columns') { %>
+            <% if (sec.heading) { %><div class="wk-infobox-heading"><%= sec.heading %></div><% } %>
+            <div class="wk-infobox-columns" style="--wk-ib-cols: <%= sec.columns.length %>">
+                <% sec.columns.forEach(function (column) { %>
+                <div class="wk-infobox-column">
+                    <% if (column.heading) { %><div class="wk-infobox-col-head"><%= column.heading %></div><% } %>
+                    <% column.groups.forEach(function (group) { %>
+                    <div class="wk-infobox-group">
+                        <% if (group.heading) { %><div class="wk-infobox-group-head"><%= group.heading %></div><% } %>
+                        <%- group.itemsHtml %>
+                    </div>
+                    <% }) %>
+                </div>
+                <% }) %>
+            </div>
+            <% } else { %>
+            <table>
+                <% if (sec.heading) { %><tbody><tr class="wk-infobox-sec"><th colspan="2"><%= sec.heading %></th></tr></tbody><% } %>
+                <tbody>
+                    <% sec.rows.forEach(function (r) { %>
+                    <tr><th scope="row"><%= r.label %></th><td><%- r.html %></td></tr>
+                    <% }) %>
+                </tbody>
+            </table>
+            <% } %>
         <% }) %>
-    </table>
+    </div>
     <% } %>
 </aside>
 <% } %>

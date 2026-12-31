@@ -292,6 +292,8 @@
         }
         @media (prefers-reduced-motion: reduce) { .wk * { transition: none !important; } }
     </style>
+    <link rel="stylesheet" href="/css/article-extras.css">
+    <link rel="stylesheet" href="/css/auth.css">
 </head>
 <body>
     <%- include('../partials/navbar') %>
@@ -337,7 +339,9 @@
                     <span class="wk-tab is-disabled" role="tab" aria-disabled="true" title="Discussion pages are not available yet">Talk</span>
                     <span class="spacer"></span>
                     <a class="wk-tab is-active" role="tab" aria-selected="true" href="/wiki/<%= encodeURIComponent(art.slug || locals.title || '') %>">Read</a>
+                    <% if (locals.isAdmin) { %>
                     <a class="wk-tab" role="tab" aria-selected="true" href="/wiki/<%= encodeURIComponent(art.slug || locals.title || '') %>/edit">Edit</a>
+                    <% } %>
                     <span class="wk-tab is-disabled" role="tab" aria-disabled="true" title="History is not available yet">View history</span>
                 </div>
 

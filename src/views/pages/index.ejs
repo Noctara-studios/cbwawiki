@@ -1,23 +1,55 @@
-<h1 style="color:rgb(0, 110, 255)">Featured</h1>
-<div class="container-fluid p-1">
-   
-    <div style="display:grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: 100%; gap:50px;margin:10px">
-        <%articles.forEach(art =>{%>
-            <div  style="width:100%; border:2px solid transparent; background:linear-gradient(#001b2b, #010538) padding-box,linear-gradient(to right, #42adff,#1900ff) border-box; padding:10px">
-                <div>
-                    <h4><%=art.title%></h4>
-                    <p style="margin-bottom:-1px"><%=art.author%></p>
-                    <% const made = new Date(art.created_at || art.createdAt || NaN) %>
-                    <% if (!isNaN(made)) { %><p ><%=format(made, 'dd/MM/yyyy')%></p><% } %>
-                </div>
-                <div>
-                    
-                    <% if(art.hatnote){ %>
-                        <i><blockquote class="blockquote"><%=art.hatnote%></blockquote></i>
-                    <%}%>
-                    <a href="/wiki/<%=art.slug%>">Visit</a>
-                </div>
-            </div>
-        <%})%>
+<%
+  const featured = Array.isArray(articles) ? articles : [];
+  const list = Array.isArray(allArticles) ? allArticles : [];
+%>
+<section class="featured-page">
+  <div class="featured-header">
+    <div>
+      <h1 class="featured-title">Featured</h1>
+      <p class="featured-subtitle">A small daily selection of articles from the wiki..</p>
     </div>
-</div>
+    <div class="featured-count"><%= featured.length %> articles</div>
+  </div>
+
+  <% if (!featured.length) { %>
+    <div class="featured-empty">
+      <p class="featured-empty-title">No articles to feature yet.</p>
+      <p class="featured-empty-text">Published articles will appear here once the wiki has content.</p>
+    </div>
+  <% } else { %>
+    <div class="featured-grid">
+      <% featured.forEach((art) => { %>
+        <%- include('../partials/article-card', { art }) %>
+      <% }) %>
+    </div>
+  <% } %>
+
+  <section class="article-index-section" aria-labelledby="all-articles-heading">
+    <div class="article-index-head">
+      <div>
+        <h2 class="article-index-title" id="all-articles-heading">All articles</h2>
+        <p class="article-index-text">Browse every article in alphabetical order.</p>
+      </div>
+      <div class="featured-count"><%= list.length %> total</div>
+    </div>
+
+    <% if (!list.length) { %>
+      <div class="featured-empty">
+        <p class="featured-empty-title">No articles yet.</p>
+        <p class="featured-empty-text">New articles will appear here as they are published.</p>
+      </div>
+    <% } else { %>
+      <ul class="article-index">
+        <% list.forEach((art) => { %>
+          <% const made = new Date(art.created_at || art.createdAt || NaN) %>
+          <li class="article-index-item">
+            <a class="article-index-link" href="/wiki/<%= encodeURIComponent(art.slug || '') %>">
+              <span class="article-index-name"><%= art.title || art.slug || 'Untitled article' %></span>
+              <span class="article-index-meta"><%= art.author || 'CBWAwiki contributors' %><% if (!isNaN(made)) { %><span class="article-index-dot" aria-hidden="true">·</span><span class="article-index-date"><%= format(made, 'dd MMM yyyy') %></span><% } %></span>
+            </a>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </section>
+</section>

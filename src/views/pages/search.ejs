@@ -1,0 +1,36 @@
+<section class="featured-page search-page">
+  <div class="featured-header">
+    <div>
+      <h1 class="featured-title">Search</h1>
+      <% if (!query) { %>
+        <p class="featured-subtitle">Start typing to search.</p>
+      <% } else { %>
+        <p class="featured-subtitle">Search results for "<%= query %>".</p>
+      <% } %>
+    </div>
+    <% if (query) { %>
+      <div class="featured-count"><%= results.length %> result<%= results.length === 1 ? '' : 's' %></div>
+    <% } %>
+  </div>
+
+  <% if (!query) { %>
+    <div class="featured-empty">
+      <p class="featured-empty-title">Start typing to search.</p>
+      <p class="featured-empty-text">Use the search bar above to find articles by title, author, or summary.</p>
+    </div>
+  <% } else if (!results.length) { %>
+    <div class="featured-empty">
+      <p class="featured-empty-title">No articles found for "<%= query %>".</p>
+      <p class="featured-empty-text">Try a different title, author, or keyword.</p>
+      <div class="error-actions">
+        <a class="info-action" href="/home">Back to Featured</a>
+      </div>
+    </div>
+  <% } else { %>
+    <div class="featured-grid search-grid">
+      <% results.forEach((art) => { %>
+        <%- include('../partials/article-card', { art }) %>
+      <% }) %>
+    </div>
+  <% } %>
+</section>

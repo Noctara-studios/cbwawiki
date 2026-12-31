@@ -1,0 +1,121 @@
+.search-shell {
+  position: relative;
+  min-width: min(320px, 100%);
+}
+
+.search-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  border: 1px solid #30415f;
+  border-radius: 6px;
+  background: #101a2e;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+
+.search-panel[hidden] {
+  display: none !important;
+}
+
+.search-option {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  color: #e6ebf5;
+  text-decoration: none;
+  border-top: 1px solid #22314d;
+}
+
+.search-option:first-child {
+  border-top: 0;
+}
+
+.search-option:hover,
+.search-option.is-active {
+  background: #17233d;
+  color: #ffffff;
+}
+
+.search-option-title {
+  font-size: 0.92rem;
+  font-weight: 600;
+  min-width: 0;
+}
+
+.search-option-author {
+  flex: none;
+  color: #9fb0cd;
+  font-size: 0.74rem;
+}
+
+.search-empty {
+  padding: 10px 12px;
+  color: #9fb0cd;
+  font-size: 0.86rem;
+}
+
+.search-page {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 8px 14px 36px;
+}
+
+.search-page-title {
+  margin: 0;
+  color: #f3f6fb;
+  font-size: 1.7rem;
+  font-weight: 700;
+}
+
+.search-page-lead {
+  margin: 10px 0 20px;
+  color: #a9b7ce;
+}
+
+.search-result {
+  display: block;
+  padding: 14px 0;
+  border-top: 1px solid #23314b;
+  color: inherit;
+  text-decoration: none;
+}
+
+.search-result:hover .search-result-title {
+  color: #7fc0ff;
+}
+
+.search-result-title {
+  display: block;
+  color: #f0f4fa;
+  font-size: 1.08rem;
+  font-weight: 700;
+}
+
+.search-result-meta {
+  display: block;
+  margin-top: 4px;
+  color: #9aa8c1;
+  font-size: 0.86rem;
+}
+
+@media (max-width: 767px) {
+  .search-shell {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .search-panel {
+    right: 0;
+  }
+
+  .search-option {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+}

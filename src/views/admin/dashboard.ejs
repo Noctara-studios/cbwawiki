@@ -1,0 +1,65 @@
+<%
+  const accounts = Array.isArray(users) ? users : []
+  const when = (value) => {
+    const date = new Date(value)
+    return Number.isNaN(date.getTime()) ? 'unknown' : format(date, 'dd MMM yyyy, HH:mm')
+  }
+%>
+<div class="admin-page">
+  <header class="admin-head">
+    <div>
+      <h1>Admin dashboard</h1>
+      <p>Manage the wiki accounts and reset their passwords.</p>
+    </div>
+    <a class="admin-btn admin-btn-ghost" href="/">Back to wiki</a>
+  </header>
+
+  <% if (notice) { %>
+    <div class="admin-alert" role="status"><%= notice %></div>
+  <% } %>
+
+  <% if (error) { %>
+    <div class="admin-alert admin-alert-error" role="alert"><%= error %></div>
+  <% } %>
+
+  <div class="admin-grid">
+    <% accounts.forEach(function (account) { %>
+      <section class="admin-card">
+        <div class="admin-card-head">
+          <div>
+            <span class="admin-kicker">Account</span>
+            <h2><%= account.username %></h2>
+          </div>
+          <span class="admin-role <%= account.role === 'admin' ? 'admin-role-admin' : 'admin-role-reader' %>"><%= account.role %></span>
+        </div>
+
+        <p class="admin-meta">Last password change: <%= when(account.updated_at) %></p>
+        <p class="admin-copy"><%= account.role === 'admin' ? 'Full access to articles, media, and account settings.' : 'Read-only access to published and draft articles.' %></p>
+
+        <form class="admin-form" method="post" action="/admin/users/<%= encodeURIComponent(account.id) %>/password">
+          <label class="admin-field">
+            <span>New password</span>
+            <input type="password" name="password" autocomplete="new-password" minlength="8" maxlength="200" required>
+          </label>
+
+          <label class="admin-field">
+            <span>Confirm password</span>
+            <input type="password" name="confirm_password" autocomplete="new-password" minlength="8" maxlength="200" required>
+          </label>
+
+          <button class="admin-btn" type="submit">Update <%= account.username %> password</button>
+        </form>
+
+        <% if (currentUser && account.id === currentUser.id) { %>
+          <p class="admin-note">Changing your own password keeps you signed in here and signs out your other sessions.</p>
+        <% } else { %>
+          <p class="admin-note">Changing this password signs the account out of all existing sessions.</p>
+        <% } %>
+      </section>
+    <% }) %>
+  </div>
+
+  <% if (!accounts.length) { %>
+    <div class="admin-empty">No accounts were found. Run <code>supabase/auth.sql</code> in Supabase to create them.</div>
+  <% } %>
+</div>

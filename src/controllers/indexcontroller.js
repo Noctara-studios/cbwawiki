@@ -1,16 +1,26 @@
-const express = require('express')
 const dbservice = require('./../services/dbservice')
-const path =require('path')
+const { DAILY_FEATURED_COUNT, pickDaily, sortAlphabetically } = require('./../services/featuredService')
 
-const home = async (req,res) =>{
-    const articles = await dbservice.allarticles()
-    res.render('pages/index', {'title' :'Home', 'articles' : articles})
-}
-const aboutus = (req,res) =>{
-    res.render('pages/about', {'title':'About us'})
-}
-const contacts = (req,res) =>{
-    res.render('pages/contacts', {'title':'Contacts'})
+const home = async (req, res) => {
+  const rows = await dbservice.allarticles()
+  const articles = (Array.isArray(rows) ? rows : []).filter((article) => article && article.slug)
+  const featured = pickDaily(articles, { count: DAILY_FEATURED_COUNT })
+  const allArticles = sortAlphabetically(articles)
+
+  res.render('pages/index', {
+    title: 'Featured',
+    articles: featured,
+    allArticles,
+    featuredCount: DAILY_FEATURED_COUNT
+  })
 }
 
-module.exports = {home, aboutus, contacts}
+const aboutus = (req, res) => {
+  res.render('pages/credits', { title: 'Credits' })
+}
+
+const contacts = (req, res) => {
+  res.render('pages/contacts', { title: 'Contacts' })
+}
+
+module.exports = { home, aboutus, contacts }

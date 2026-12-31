@@ -9,7 +9,7 @@ const getarticle = async (slug)=>{
         .eq('slug', slug)
         .single()
     if(error){
-        console.error(error)
+        if (error.code !== 'PGRST116') console.error(error)
         return null
     }
     return data
@@ -19,7 +19,8 @@ const allarticles = async()=>{
     const {data,error} = await supabase
         .from('articles')
         .select('*')
-    return data
+    if (error) throw error
+    return data || []
 }
 
 const slugtaken = async (slug) => {
@@ -47,9 +48,20 @@ const updatearticle = async (slug, changes) => {
         .from('articles')
         .update(changes)
         .eq('slug', slug)
-        .select('slug')
+        .select('*')
     if (error) throw error
     if (!data.length) throw new Error('No row was updated. Check the UPDATE policy on the articles table.')
+    return data[0]
 }
 
-module.exports = {getarticle, allarticles, slugtaken, addarticle, updatearticle}
+const deletearticle = async (slug) => {
+    const {data, error} = await supabase
+        .from('articles')
+        .delete()
+        .eq('slug', slug)
+        .select('slug')
+    if (error) throw error
+    return data.length > 0
+}
+
+module.exports = {getarticle, allarticles, slugtaken, addarticle, updatearticle, deletearticle}

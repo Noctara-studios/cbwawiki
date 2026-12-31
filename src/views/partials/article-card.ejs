@@ -1,0 +1,25 @@
+<%
+  const art = locals.art || {};
+  const made = new Date(art.created_at || art.createdAt || NaN);
+  const author = art.author || 'CBWAwiki contributors';
+%>
+<article class="featured-card">
+  <div class="featured-card-top">
+    <h2 class="featured-card-title"><%= art.title || art.slug || 'Untitled article' %></h2>
+    <p class="featured-card-meta">
+      <span class="featured-card-author"><%= author %></span><% if (!isNaN(made)) { %><span class="featured-card-dot" aria-hidden="true">·</span><span class="featured-card-date"><%= format(made, 'dd/MM/yyyy') %></span><% } %>
+    </p>
+  </div>
+
+  <div class="featured-card-body">
+    <% if (art.hatnote) { %>
+      <p class="featured-card-hatnote"><%= art.hatnote %></p>
+    <% } else { %>
+      <p class="featured-card-hatnote featured-card-hatnote-empty">No summary yet.</p>
+    <% } %>
+  </div>
+
+  <div class="featured-card-footer">
+    <a class="featured-card-link" href="/wiki/<%= encodeURIComponent(art.slug || '') %>">Visit <span aria-hidden="true">→</span></a>
+  </div>
+</article>
