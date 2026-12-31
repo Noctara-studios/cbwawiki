@@ -8,6 +8,7 @@ const editorcontroller = require('./../controllers/editorcontroller')
 const mediacontroller = require('./../controllers/mediacontroller')
 const searchcontroller = require('./../controllers/searchcontroller')
 const { requireAdmin } = require('./../middleware/authMiddleware')
+const { uploadErrorHandler } = require('./../middleware/errorHandler')
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -33,7 +34,7 @@ router.delete('/api/wiki/:slug', requireAdmin, editorcontroller.remove)
 router.post('/api/wiki/preview', requireAdmin, editorcontroller.preview)
 
 router.get('/api/media', requireAdmin, mediacontroller.list)
-router.post('/api/media', requireAdmin, upload.single('file'), mediacontroller.upload)
+router.post('/api/media', requireAdmin, upload.single('file'), mediacontroller.upload, uploadErrorHandler)
 router.delete('/api/media/:id', requireAdmin, mediacontroller.remove)
 
 module.exports = router

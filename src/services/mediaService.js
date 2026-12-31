@@ -1,121 +1,128 @@
-const fs = require('fs/promises')
 const path = require('path')
 const crypto = require('crypto')
 
+const { getCloudinary } = require('./../config/config')
 const { text } = require('./sanitizer')
 
-const DATA_DIR = path.join(__dirname, '..', '..', 'data')
-const MEDIA_FILE = path.join(DATA_DIR, 'media.json')
-const PUBLIC_DIR = path.join(__dirname, '..', 'public')
-const UPLOADS_DIR = path.join(PUBLIC_DIR, 'uploads')
+const FOLDER = 'wiki-media'
+const ID_PATTERN = /^media-[0-9a-f-]{36}$/
+const ALLOWED_MIMES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+const ALLOWED_FORMATS = ['jpg', 'png', 'webp', 'gif']
+const MAX_SIZE = 8 * 1024 * 1024
 
-const MIME_EXTENSIONS = {
-  'image/jpeg': 'jpg',
-  'image/png': 'png',
-  'image/webp': 'webp',
-  'image/gif': 'gif'
+const httpError = (status, message, cause) => {
+  const error = new Error(message)
+  error.status = status
+  error.cause = cause
+  return error
 }
 
-const ensureMedia = async () => {
-  await fs.mkdir(DATA_DIR, { recursive: true })
-  await fs.mkdir(UPLOADS_DIR, { recursive: true })
+// Cloudinary's status codes describe our server's request, so don't pass a 401 etc. on to the browser
+const storageError = (error) => {
+  const detail = error.error || error
+  console.error('Cloudinary request failed:', detail)
 
-  try {
-    await fs.access(MEDIA_FILE)
-  } catch {
-    await fs.writeFile(MEDIA_FILE, '[]', 'utf8')
+  if (detail.http_code === 400) return httpError(400, detail.message, error)
+  return httpError(502, 'Image storage request failed. Check the server log.', error)
+}
+
+const toEntry = (resource) => {
+  const id = resource.public_id.slice(FOLDER.length + 1)
+  const context = resource.context?.custom || resource.context || {}
+
+  return {
+    id,
+    url: resource.secure_url,
+    filename: context.filename || `${id}.${resource.format}`,
+    mime: `image/${resource.format === 'jpg' ? 'jpeg' : resource.format}`,
+    size: resource.bytes,
+    alt: context.alt || '',
+    createdAt: resource.created_at
   }
-}
-
-const readMedia = async () => {
-  await ensureMedia()
-  const raw = await fs.readFile(MEDIA_FILE, 'utf8')
-  const parsed = JSON.parse(raw)
-  return Array.isArray(parsed) ? parsed : []
-}
-
-const writeMedia = async (media) => {
-  await ensureMedia()
-  await fs.writeFile(MEDIA_FILE, JSON.stringify(media, null, 2), 'utf8')
 }
 
 const listMedia = async () => {
-  const media = await readMedia()
-  return media.slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+  const cloudinary = getCloudinary()
+  const resources = []
+  let cursor
+
+  try {
+    do {
+      const page = await cloudinary.api.resources({
+        type: 'upload',
+        resource_type: 'image',
+        prefix: `${FOLDER}/`,
+        context: true,
+        max_results: 500,
+        next_cursor: cursor
+      })
+
+      resources.push(...page.resources)
+      cursor = page.next_cursor
+    } while (cursor)
+  } catch (error) {
+    throw storageError(error)
+  }
+
+  return resources
+    .map(toEntry)
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
 }
+
+const uploadBuffer = (cloudinary, buffer, options) => new Promise((resolve, reject) => {
+  const stream = cloudinary.uploader.upload_stream(options, (error, result) => {
+    if (error) return reject(error)
+    resolve(result)
+  })
+
+  stream.end(buffer)
+})
 
 const saveMedia = async (file) => {
   if (!file || !file.buffer) {
-    const error = new Error('No file was uploaded.')
-    error.status = 400
-    throw error
+    throw httpError(400, 'No file was uploaded.')
   }
 
-  const extension = MIME_EXTENSIONS[file.mimetype]
-  if (!extension) {
-    const error = new Error('Only JPEG, PNG, WebP, and GIF images are supported.')
-    error.status = 400
-    throw error
+  if (!ALLOWED_MIMES.includes(file.mimetype)) {
+    throw httpError(400, 'Only JPEG, PNG, WebP, and GIF images are supported.')
   }
 
-  if (file.size > 8 * 1024 * 1024) {
-    const error = new Error('Images must be smaller than 8 MB.')
-    error.status = 400
-    throw error
+  if (file.size > MAX_SIZE) {
+    throw httpError(400, 'Images must be smaller than 8 MB.')
   }
 
-  const current = new Date()
-  const year = String(current.getFullYear())
-  const month = String(current.getMonth() + 1).padStart(2, '0')
-  const dir = path.join(UPLOADS_DIR, year, month)
-  await fs.mkdir(dir, { recursive: true })
+  const cloudinary = getCloudinary()
+  const filename = text(path.basename(file.originalname || ''))
 
-  const storedName = `${crypto.randomUUID()}.${extension}`
-  await fs.writeFile(path.join(dir, storedName), file.buffer)
+  try {
+    const result = await uploadBuffer(cloudinary, file.buffer, {
+      public_id: `${FOLDER}/media-${crypto.randomUUID()}`,
+      resource_type: 'image',
+      allowed_formats: ALLOWED_FORMATS,
+      context: filename ? { filename } : undefined
+    })
 
-  const media = await readMedia()
-  const entry = {
-    id: `media-${crypto.randomUUID()}`,
-    url: `/uploads/${year}/${month}/${storedName}`,
-    filename: text(path.basename(file.originalname || storedName)),
-    mime: file.mimetype,
-    size: file.size,
-    alt: '',
-    createdAt: new Date().toISOString()
+    return { ...toEntry(result), filename: filename || result.public_id }
+  } catch (error) {
+    throw storageError(error)
   }
-
-  media.push(entry)
-  await writeMedia(media)
-
-  return entry
 }
 
 const deleteMedia = async (id) => {
-  const media = await readMedia()
-  const index = media.findIndex((item) => item.id === id)
+  if (!ID_PATTERN.test(String(id))) return false
 
-  if (index === -1) return false
-
-  const entry = media[index]
+  const cloudinary = getCloudinary()
 
   try {
-    const relative = String(entry.url || '').replace(/^\/+/, '')
-    const target = path.resolve(PUBLIC_DIR, relative)
-    const root = path.resolve(PUBLIC_DIR)
+    const { result } = await cloudinary.uploader.destroy(`${FOLDER}/${id}`, {
+      resource_type: 'image',
+      invalidate: true
+    })
 
-    if (target.startsWith(root + path.sep)) {
-      await fs.unlink(target)
-    }
+    return result === 'ok'
   } catch (error) {
-    if (error.code !== 'ENOENT') {
-      console.error('Could not remove media file:', error)
-    }
+    throw storageError(error)
   }
-
-  media.splice(index, 1)
-  await writeMedia(media)
-
-  return true
 }
 
 module.exports = { listMedia, saveMedia, deleteMedia }
