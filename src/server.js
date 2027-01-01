@@ -4,7 +4,7 @@ const path = require('path')
 require('dotenv').config({ path: path.join(__dirname, '..', '.env') })
 const { format, formatDistanceToNow } = require('date-fns')
 const { attachUser, requireAuth } = require('./middleware/authMiddleware')
-const PORT = Number(process.env.PORT) || 3500
+const PORT = process.env.PORT || 3500
 const server = express()
 
 server.locals.format = format
